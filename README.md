@@ -14,3 +14,5 @@ python -m pylint app --score=no
 python -m pytest -q
 docker build -t devops-ci-app:local .
 ```
+
+The container smoke test verifies the real Gunicorn entry point and the /health response.
