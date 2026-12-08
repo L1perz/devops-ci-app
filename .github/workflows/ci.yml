@@ -112,3 +112,26 @@ jobs:
         run: |
           docker push "${IMAGE_NAME}:${GITHUB_SHA}"
           docker push "${IMAGE_NAME}:latest"
+
+  deploy:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'L1perz/devops-ci-app'
+    runs-on: [self-hosted, devops-vm]
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    concurrency:
+      group: devops-labs-vm-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Deploy reviewed SHA with Ansible through restricted SSH
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/id_devops_deploy" devops-deploy@127.0.0.1 "deploy $GITHUB_SHA"
+      - name: Check health and version through Nginx
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 10 http://127.0.0.1/health
+          curl --fail --silent --show-error --max-time 10 http://127.0.0.1/
