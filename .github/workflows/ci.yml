@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      packages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -112,6 +112,17 @@ jobs:
         run: |
           docker push "${IMAGE_NAME}:${GITHUB_SHA}"
           docker push "${IMAGE_NAME}:latest"
+
+      - name: Check GHCR package publication permission
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/lab/pr10-ghcr-permissions'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag "devops-ci-app:${GITHUB_SHA}" "${IMAGE_NAME}:pr10-permission-probe"
+          docker push "${IMAGE_NAME}:pr10-permission-probe"
+          docker logout ghcr.io
 
   deploy:
     needs: image
