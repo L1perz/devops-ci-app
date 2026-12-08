@@ -14,3 +14,11 @@ python -m pylint app --score=no
 python -m pytest -q
 docker build -t devops-ci-app:local .
 ```
+
+## CD lab
+
+On push to protected main, `deploy` waits for `image`, then asks the
+`devops-vm` runner to pass the published SHA to the local Ansible stand via
+a restricted SSH command. The VM uses a root-owned reviewed playbook and
+checks the requested SHA against main. The runner account has no sudo or
+Docker group access. The workflow verifies health and version through Nginx.
